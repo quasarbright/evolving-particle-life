@@ -35,6 +35,48 @@
     min-width: 40px;
     text-align: center;
   }
+  /* About modal */
+  #about-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 10;
+    justify-content: center;
+    align-items: center;
+  }
+  #about-modal.open { display: flex; }
+  #about-inner {
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 28px 32px;
+    width: min(680px, 92vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    font-family: monospace;
+    color: #aaa;
+    line-height: 1.7;
+  }
+  #about-inner h2 { margin: 0 0 12px; color: #ddd; font-size: 16px; }
+  #about-inner h3 { margin: 20px 0 6px; color: #bbb; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #about-inner p, #about-inner li { font-size: 13px; margin: 4px 0; }
+  #about-inner ul { padding-left: 20px; margin: 6px 0; }
+  #about-inner strong { color: #ccc; }
+  #about-inner em { color: #bbb; }
+  .math-block { text-align: center; margin: 12px 0; color: #ccc; }
+  .sp-producer  { color: #50c850; font-weight: bold; }
+  .sp-herbivore { color: #a06432; font-weight: bold; }
+  .sp-predator  { color: #dc3c3c; font-weight: bold; }
+  #about-close {
+    display: block;
+    margin-top: 20px;
+    background: none; border: 1px solid #444; color: #888;
+    font-family: monospace; font-size: 13px; padding: 4px 12px;
+    cursor: pointer; border-radius: 4px;
+  }
+  #about-close:hover { border-color: #888; color: #ccc; }
+
   /* Stats modal */
   #stats-modal {
     display: none;
@@ -78,6 +120,53 @@
 </head>
 <body>
 <canvas id="canvas"></canvas>
+<div id="about-modal">
+  <div id="about-inner">
+    <h2>Evolving Particle Life</h2>
+
+    <p>An artificial life simulation where creatures evolve through natural selection. Each creature has a genome that determines how it moves, eats, and reproduces. Nothing is scripted — all behavior emerges from simple rules.</p>
+
+    <h3>Species</h3>
+    <p>There are three species, forming a food chain:</p>
+    <ul>
+      <li><span class="sp-producer">Producers</span> — generate energy from sunlight. A patch of world is divided into cells; each tick, a cell's sunlight is split evenly among all producers inside it, so overcrowding is naturally penalised.</li>
+      <li><span class="sp-herbivore">Herbivores</span> — eat producers.</li>
+      <li><span class="sp-predator">Predators</span> — eat herbivores.</li>
+    </ul>
+    <p>Any species can also scavenge the starvation corpses of its usual prey.</p>
+
+    <h3>Genes</h3>
+    <p>Every creature carries six genes:</p>
+    <ul>
+      <li><strong>force[0..2]</strong> — attraction (positive) or repulsion (negative) toward each species. These drive all movement.</li>
+      <li><strong>reproChance</strong> — probability of reproducing each tick when the creature has enough energy.</li>
+      <li><strong>reproCost</strong> — energy spent on one reproduction event. The offspring starts with exactly this much energy, conserving the total.</li>
+    </ul>
+
+    <h3>Energy</h3>
+    <p>Energy is (roughly) conserved. Each tick, every living creature loses:</p>
+    <p class="math-block">$\Delta E = \underbrace{c_{\text{base}}}_{\text{just existing}} + \underbrace{c_{\text{muscle}} \sum_i |f_i|}_{\text{stronger forces cost more}} + \underbrace{c_{\text{move}} \cdot |a|}_{\text{movement cost}}$</p>
+    <p>Stronger forces let a creature chase food or flee predators more effectively, but cost more energy every tick — the same trade-off real muscles face. A creature with all forces near zero barely moves but also barely starves.</p>
+    <p>Creatures die when their energy hits zero, leaving a corpse that decays after a short time.</p>
+
+    <h3>Evolution</h3>
+    <p>When a creature reproduces, its offspring inherits its genes with small random mutations. Creatures whose genes lead to finding food and avoiding death reproduce more, so useful traits accumulate over generations. No fitness function is defined — survival <em>is</em> the fitness function.</p>
+    <p>You can watch evolution happen in real time in the <strong>Stats</strong> panel: the average force genes per species shift as populations adapt.</p>
+
+    <h3>Visuals</h3>
+    <p>Each creature's shape is computed directly from its genes, so creatures with similar genomes look similar. Opacity indicates energy level — dimmer means hungrier. Outline-only shapes are corpses.</p>
+
+    <h3>Controls</h3>
+    <ul>
+      <li><strong>⏪ / ⏩</strong> — slow down or speed up time</li>
+      <li><strong>⏸ / ▶</strong> — pause and resume</li>
+      <li><strong>Stats</strong> — live population graph and average gene values</li>
+    </ul>
+
+    <button id="about-close">close</button>
+  </div>
+</div>
+
 <div id="stats-modal">
   <div id="stats-inner">
     <h2 id="stats-title">Stats</h2>
@@ -93,7 +182,12 @@
   <button id="btn-faster">⏩</button>
   <span id="speed-display">1x</span>
   <button id="btn-stats">stats</button>
+  <button id="btn-about">about</button>
 </div>
 <script type="module" src="dist/main.js"></script>
+<script>
+MathJax = { tex: { inlineMath: [['$','$']] }, startup: { typeset: false } };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </body>
 </html>

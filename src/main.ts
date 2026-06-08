@@ -108,6 +108,15 @@ function openStats() {
 }
 
 document.getElementById('btn-stats')!.addEventListener('click', openStats);
+
+// About modal
+const aboutModal = document.getElementById('about-modal')!;
+document.getElementById('btn-about')!.addEventListener('click', () => {
+  aboutModal.classList.add('open');
+  (window as any).MathJax?.typesetPromise?.([aboutModal]);
+});
+document.getElementById('about-close')!.addEventListener('click', () => aboutModal.classList.remove('open'));
+aboutModal.addEventListener('click', e => { if (e.target === aboutModal) aboutModal.classList.remove('open'); });
 document.getElementById('stats-close')!.addEventListener('click', () => statsModal.classList.remove('open'));
 statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('open'); });
 
