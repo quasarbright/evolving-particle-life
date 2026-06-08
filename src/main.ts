@@ -44,7 +44,7 @@ function step(dt: number) {
 
 function loop() {
   if (running) {
-    const speed = SPEEDS[speedIdx];
+    const speed = SPEEDS[speedIdx] * 0.5;
     if (speed >= 1) {
       // Fast-forward: multiple full steps per frame — stable and accurate
       for (let i = 0; i < Math.round(speed); i++) step(1);

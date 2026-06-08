@@ -58,17 +58,14 @@ export function renderWorld(
     }
     ctx.closePath();
 
-    if (p.dead) {
-      ctx.strokeStyle = `rgba(${r},${g},${b},0.5)`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle   = `rgba(${r},${g},${b},${opacity.toFixed(2)})`;
-      ctx.strokeStyle = `rgba(${Math.min(255,r+50)},${Math.min(255,g+50)},${Math.min(255,b+50)},${(opacity*0.6).toFixed(2)})`;
-      ctx.lineWidth = 0.8;
+    const sr = Math.min(255, r + 50), sg = Math.min(255, g + 50), sb = Math.min(255, b + 50);
+    ctx.strokeStyle = `rgba(${sr},${sg},${sb},${opacity.toFixed(2)})`;
+    ctx.lineWidth = p.dead ? 1 : 0.8;
+    if (!p.dead) {
+      ctx.fillStyle = `rgba(${r},${g},${b},${opacity.toFixed(2)})`;
       ctx.fill();
-      ctx.stroke();
     }
+    ctx.stroke();
   }
 }
 
