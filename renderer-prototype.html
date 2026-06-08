@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Creature Renderer Prototype</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; margin: 0; display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 16px; }
+  h2 { margin: 0; }
+  canvas { border: 1px solid #333; background: #0a0a0a; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  label { display: flex; flex-direction: column; align-items: center; font-size: 11px; gap: 4px; }
+  input[type=range] { width: 120px; }
+  .species-tabs { display: flex; gap: 8px; }
+  button { background: #222; border: 1px solid #444; color: #eee; padding: 6px 14px; cursor: pointer; font-family: monospace; }
+  button.active { border-color: #aaa; background: #333; }
+  .gene-val { color: #aaa; }
+  #randomize { background: #1a3a1a; border-color: #4a4; }
+</style>
+</head>
+<body>
+<h2>Creature Renderer Prototype</h2>
+
+<div class="species-tabs">
+  <button id="tab-0" class="active" onclick="setSpecies(0)">🟢 Producer</button>
+  <button id="tab-1" onclick="setSpecies(1)">🟤 Herbivore</button>
+  <button id="tab-2" onclick="setSpecies(2)">🔴 Predator</button>
+  <button id="tab-3" onclick="setSpecies(3)">🔵 Decomposer</button>
+</div>
+
+<canvas id="canvas" width="600" height="400"></canvas>
+
+<div class="controls" id="controls">
+  <label>reproChance → lobes + twist <input type="range" id="rc" min="0" max="1" step="0.01" value="0.5"> <span class="gene-val" id="vrc">0.50</span></label>
+  <label>force[0] alternation (+odd big / −even big) <input type="range" id="f0" min="-1" max="1" step="0.01" value="0.0"> <span class="gene-val" id="v0">0.00</span></label>
+  <label>force[1] twist (+CW / −CCW) <input type="range" id="f1" min="-1" max="1" step="0.01" value="0.0"> <span class="gene-val" id="v1">0.00</span></label>
+  <label>force[2] sharpness (round→knife) <input type="range" id="f2" min="-1" max="1" step="0.01" value="0.0"> <span class="gene-val" id="v2">0.00</span></label>
+  <label>force[3] bumpiness (smooth→spiky) <input type="range" id="f3" min="-1" max="1" step="0.01" value="-1.0"> <span class="gene-val" id="v3">-1.00</span></label>
+  <label>energy (opacity) <input type="range" id="en" min="0.1" max="1" step="0.01" value="0.85"> <span class="gene-val" id="ven">0.85</span></label>
+</div>
+
+<div style="display:flex; gap:12px; align-items:center;">
+  <button id="randomize" onclick="randomizeGenes()">Randomize genes</button>
+  <label style="flex-direction:row; gap:8px;">
+    <input type="checkbox" id="showMany" onchange="draw()"> Show population grid
+  </label>
+</div>
+
+<script>
+const SPECIES_COLORS = [
+  [80, 200, 80],    // green
+  [160, 100, 50],   // brown
+  [220, 60, 60],    // red
+  [60, 120, 220],   // blue
+];
+
+let currentSpecies = 1; // herbivore by default (more interesting shape)
+
+function setSpecies(s) {
+  currentSpecies = s;
+  document.querySelectorAll('.species-tabs button').forEach((b, i) => b.classList.toggle('active', i === s));
+  draw();
+}
+
+function getGenes() {
+  return {
+    force: [
+      parseFloat(document.getElementById('f0').value),
+      parseFloat(document.getElementById('f1').value),
+      parseFloat(document.getElementById('f2').value),
+      parseFloat(document.getElementById('f3').value),
+    ],
+    reproChance: parseFloat(document.getElementById('rc').value),
+    energy: parseFloat(document.getElementById('en').value),
+  };
+}
+
+function drawCreature(ctx, x, y, genes, species, baseRadius) {
+  const { force, reproChance, energy } = genes;
+  const [r, g, b] = SPECIES_COLORS[species];
+  const N = 200;
+  const INNER = 0.22; // fixed floor so valleys never fully close
+
+  const n         = 2 + Math.round(reproChance * 5);  // reproChance → 2..7 lobes
+  const altGene   = force[0];                          // alternating lobe sizes
+  const twist     = force[1] * 0.45;                   // lobe curl CW vs CCW
+  const sharpness = 1 + ((force[2] + 1) / 2) * 5;     // lobe tip exponent 1..6
+  const bumpAmp   = ((force[3] + 1) / 2) * 0.18;      // high-freq bumps 0..0.18
+
+  const points = [];
+  for (let i = 0; i <= N; i++) {
+    const theta = (i / N) * Math.PI * 2;
+    const c  = Math.cos(n * theta / 2);
+    const c2 = c * c;
+
+    // Main lobes: c^sharpness controls round→knife profile
+    const mainLobe = Math.pow(c2, sharpness / 2);
+
+    // Alternation: c alternates ±1 at successive peaks → big/small lobes
+    const altMod = mainLobe * (1 + altGene * 0.6 * c);
+
+    // Twist: sin(n*theta/2) bulges one side of each lobe
+    const twistBulge = twist * Math.sin(n * theta / 2);
+
+    // Bumpiness: high-frequency oscillator over the whole outline
+    const bump = bumpAmp * Math.cos(18 * theta);
+
+    const rNorm = Math.max(0.05, INNER + (1 - INNER) * altMod + twistBulge + bump);
+    const radius = baseRadius * rNorm;
+
+    points.push([x + radius * Math.cos(theta),
+                 y + radius * Math.sin(theta)]);
+  }
+
+  ctx.beginPath();
+  points.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+  ctx.closePath();
+
+  ctx.fillStyle   = `rgba(${r}, ${g}, ${b}, ${energy})`;
+  ctx.strokeStyle = `rgba(${Math.min(255,r+60)}, ${Math.min(255,g+60)}, ${Math.min(255,b+60)}, ${energy * 0.8})`;
+  ctx.lineWidth = 1.5;
+  ctx.fill();
+  ctx.stroke();
+}
+
+function randomizeGenes() {
+  ['f0','f1','f2','f3'].forEach(id => {
+    const v = (Math.random() * 2 - 1).toFixed(2);
+    document.getElementById(id).value = v;
+  });
+  document.getElementById('rc').value = Math.random().toFixed(2);
+  updateLabels();
+  draw();
+}
+
+function updateLabels() {
+  ['f0','f1','f2','f3'].forEach((id, i) => {
+    document.getElementById('v'+i).textContent = parseFloat(document.getElementById(id).value).toFixed(2);
+  });
+  document.getElementById('vrc').textContent = parseFloat(document.getElementById('rc').value).toFixed(2);
+  document.getElementById('ven').textContent = parseFloat(document.getElementById('en').value).toFixed(2);
+}
+
+function draw() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const genes = getGenes();
+  const showMany = document.getElementById('showMany').checked;
+
+  if (showMany) {
+    // 5x4 grid of mutated variants to show population diversity
+    const cols = 8, rows = 5;
+    const cw = canvas.width / cols, ch = canvas.height / rows;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const mutated = {
+          force: genes.force.map(v => Math.max(-1, Math.min(1, v + (Math.random()-0.5)*0.3))),
+          reproChance: Math.max(0, Math.min(1, genes.reproChance + (Math.random()-0.5)*0.2)),
+          energy: Math.max(0.2, Math.min(1, genes.energy + (Math.random()-0.5)*0.3)),
+        };
+        drawCreature(ctx, cw*(col+0.5), ch*(row+0.5), mutated, currentSpecies, 28);
+      }
+    }
+  } else {
+    // Single large creature
+    drawCreature(ctx, canvas.width/2, canvas.height/2, genes, currentSpecies, 80);
+
+    // Annotations
+    ctx.fillStyle = '#555';
+    ctx.font = '11px monospace';
+    const { force, reproChance } = genes;
+    const nLobes = 2 + Math.round(reproChance * 5);
+    const labels = [
+      `reproChance=${reproChance.toFixed(2)} → ${nLobes} lobes, twist=${((reproChance-0.5)*0.9).toFixed(2)}`,
+      `force[0]=${force[0].toFixed(2)} → alternation`,
+      `force[1]=${force[1].toFixed(2)} → twist`,
+      `force[2]=${force[2].toFixed(2)} → sharpness`,
+      `force[3]=${force[3].toFixed(2)} → bumpiness`,
+    ];
+    labels.forEach((l, i) => ctx.fillText(l, 10, 20 + i*16));
+  }
+}
+
+// Wire up sliders
+document.querySelectorAll('input[type=range]').forEach(el => {
+  el.addEventListener('input', () => { updateLabels(); draw(); });
+});
+
+updateLabels();
+draw();
+</script>
+</body>
+</html>
