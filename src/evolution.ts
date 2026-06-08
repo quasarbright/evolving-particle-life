@@ -1,6 +1,6 @@
 import { World, makeParticle, mutate } from './world.js';
 import { CFG, PREY } from './config.js';
-import { Species } from './types.js';
+import { DECOMPOSER } from './types.js';
 
 export function stepEating(world: World) {
   world.rebuildGrid();
@@ -22,16 +22,15 @@ export function stepEating(world: World) {
       const dist2 = dx * dx + dy * dy;
       if (dist2 > CFG.EAT_RANGE * CFG.EAT_RANGE) continue;
 
-      // Living prey
+      // Living prey — consumed entirely, no corpse
       if (!b.dead && preySpecies.includes(b.species)) {
         a.energy += b.energy;
-        b.dead = true;
         eaten.add(j);
         break;
       }
 
-      // Decomposer eats corpses
-      if (a.species === Species.Decomposer && b.dead) {
+      // Starvation corpse of prey species, or any corpse for decomposers
+      if (b.dead && (preySpecies.includes(b.species) || a.species === DECOMPOSER)) {
         a.energy += b.energy;
         eaten.add(j);
         break;
@@ -39,8 +38,7 @@ export function stepEating(world: World) {
     }
   }
 
-  // Remove fully eaten corpses (decomposer consumed them)
-  // Dead non-decomposed particles stay as corpses
+  // Only remove fully consumed corpses
   world.particles = ps.filter((_, i) => !eaten.has(i));
 }
 
@@ -72,9 +70,15 @@ export function stepReproduction(world: World) {
 
 export function stepDeath(world: World) {
   for (const p of world.particles) {
-    if (!p.dead && p.energy <= 0) {
-      p.dead = true;
-      p.energy = 0;
+    if (p.dead) {
+      p.deadTicks++;
+    } else {
+      p.age++;
+      if (p.energy <= 0) {
+        p.dead = true;
+        p.energy = 0;
+      }
     }
   }
+  world.particles = world.particles.filter(p => !p.dead || p.deadTicks <= CFG.CORPSE_DECAY_TICKS);
 }

@@ -1,4 +1,4 @@
-import { Particle, Species } from './types.js';
+import { Particle } from './types.js';
 import { CFG } from './config.js';
 
 const SPECIES_COLORS: [number, number, number][] = [
@@ -58,11 +58,17 @@ export function renderWorld(
     }
     ctx.closePath();
 
-    ctx.fillStyle   = `rgba(${r},${g},${b},${opacity.toFixed(2)})`;
-    ctx.strokeStyle = `rgba(${Math.min(255,r+50)},${Math.min(255,g+50)},${Math.min(255,b+50)},${(opacity*0.6).toFixed(2)})`;
-    ctx.lineWidth = 0.8;
-    ctx.fill();
-    ctx.stroke();
+    if (p.dead) {
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.5)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle   = `rgba(${r},${g},${b},${opacity.toFixed(2)})`;
+      ctx.strokeStyle = `rgba(${Math.min(255,r+50)},${Math.min(255,g+50)},${Math.min(255,b+50)},${(opacity*0.6).toFixed(2)})`;
+      ctx.lineWidth = 0.8;
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 }
 
@@ -71,24 +77,23 @@ export function renderHUD(
   particles: Particle[],
   tick: number,
 ) {
-  const counts = [0, 0, 0, 0];
-  let corpses = 0;
+  const alive  = [0, 0, 0, 0];
+  const dead   = [0, 0, 0, 0];
   for (const p of particles) {
-    if (p.dead) corpses++;
-    else counts[p.species]++;
+    if (p.dead) dead[p.species]++;
+    else        alive[p.species]++;
   }
 
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(8, 8, 180, 90);
-  ctx.font = '12px monospace';
   const labels = ['Producer', 'Herbivore', 'Predator', 'Decomposer'];
   const colors = ['#50c850', '#a06432', '#dc3c3c', '#3c78dc'];
+
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(8, 8, 210, 90);
+  ctx.font = '12px monospace';
   ctx.fillStyle = '#999';
-  ctx.fillText(`tick ${tick}   total ${particles.length}`, 14, 24);
+  ctx.fillText(`tick ${tick}   ${particles.length} particles`, 14, 24);
   labels.forEach((label, i) => {
     ctx.fillStyle = colors[i];
-    ctx.fillText(`${label}: ${counts[i]}`, 14, 40 + i * 14);
+    ctx.fillText(`${label}: ${alive[i]} + ${dead[i]}`, 14, 40 + i * 14);
   });
-  ctx.fillStyle = '#888';
-  ctx.fillText(`corpses: ${corpses}`, 14, 40 + 4 * 14);
 }

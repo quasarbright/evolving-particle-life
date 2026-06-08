@@ -1,16 +1,14 @@
-export const enum Species {
-  Producer   = 0,
-  Herbivore  = 1,
-  Predator   = 2,
-  Decomposer = 3,
-}
+export const PRODUCER   = 0;
+export const HERBIVORE  = 1;
+export const PREDATOR   = 2;
+export const DECOMPOSER = 3;
 
 export const NUM_SPECIES = 4;
 
 export interface Genes {
-  force: [number, number, number, number]; // attraction to each species
-  reproChance: number;                      // 0..1, also encodes lobe count visually
-  reproCost: number;                        // energy spent on one reproduction
+  force: [number, number, number, number];
+  reproChance: number;
+  reproCost: number;
 }
 
 export interface Particle {
@@ -19,7 +17,9 @@ export interface Particle {
   vx: number;
   vy: number;
   energy: number;
-  species: Species;
+  species: number;
   genes: Genes;
-  dead: boolean; // corpse waiting to be eaten by decomposer
+  dead: boolean;
+  age: number;
+  deadTicks: number;
 }

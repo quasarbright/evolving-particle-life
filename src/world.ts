@@ -1,4 +1,4 @@
-import { Particle, Genes, Species, NUM_SPECIES } from './types.js';
+import { Particle, Genes, PRODUCER, NUM_SPECIES } from './types.js';
 import { CFG } from './config.js';
 
 export class World {
@@ -63,14 +63,14 @@ export class World {
     const counts: number[] = new Array(cols * rows).fill(0);
 
     for (const p of this.particles) {
-      if (p.species === Species.Producer && !p.dead) {
+      if (p.species === PRODUCER && !p.dead) {
         const cell = Math.floor(p.x / cs) + Math.floor(p.y / cs) * cols;
         if (cell >= 0 && cell < counts.length) counts[cell]++;
       }
     }
 
     for (const p of this.particles) {
-      if (p.species === Species.Producer && !p.dead) {
+      if (p.species === PRODUCER && !p.dead) {
         const cell = Math.floor(p.x / cs) + Math.floor(p.y / cs) * cols;
         if (cell >= 0 && cell < counts.length && counts[cell] > 0) {
           p.energy += CFG.SUNLIGHT_PER_CELL / counts[cell];
@@ -82,23 +82,24 @@ export class World {
 
 export function makeParticle(
   x: number, y: number,
-  species: Species,
+  species: number,
   genes: Genes,
   energy: number,
 ): Particle {
-  return { x, y, vx: 0, vy: 0, energy, species, genes, dead: false };
+  return { x, y, vx: 0, vy: 0, energy, species, genes, dead: false, age: 0, deadTicks: 0 };
 }
 
-export function defaultGenes(species: Species): Genes {
-  // Sensible starting genes: attracted to food, repelled from predators
-  const force: [number, number, number, number] = [0, 0, 0, 0];
-  if (species === Species.Herbivore) { force[0] = 1; force[2] = -1; }
-  if (species === Species.Predator)  { force[1] = 1; }
-  if (species === Species.Decomposer){ force[0] = 0.5; force[1] = 0.5; }
+export function randomGenes(): Genes {
+  const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
   return {
-    force,
-    reproChance: CFG.REPRO_CHANCE_DEFAULT,
-    reproCost: CFG.REPRO_COST_DEFAULT,
+    force: [
+      rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
+      rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
+      rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
+      rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
+    ],
+    reproChance: rand(CFG.REPRO_CHANCE_MIN, CFG.REPRO_CHANCE_MAX),
+    reproCost:   rand(CFG.REPRO_COST_MIN,   CFG.REPRO_COST_MAX),
   };
 }
 

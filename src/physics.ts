@@ -1,6 +1,5 @@
 import { World } from './world.js';
 import { CFG } from './config.js';
-import { Species } from './types.js';
 
 export function stepPhysics(world: World) {
   world.rebuildGrid();
@@ -46,19 +45,31 @@ export function stepPhysics(world: World) {
     const accelMag = Math.sqrt(ax * ax + ay * ay);
     a.energy -= accelMag * CFG.MOVE_COST;
 
+    // Wall repulsion
+    const wm = CFG.WALL_MARGIN, ws = CFG.WALL_STRENGTH;
+    if (a.x < wm)              ax += ws * (1 - a.x / wm);
+    if (a.x > world.width - wm)  ax -= ws * (1 - (world.width  - a.x) / wm);
+    if (a.y < wm)              ay += ws * (1 - a.y / wm);
+    if (a.y > world.height - wm) ay -= ws * (1 - (world.height - a.y) / wm);
+
     a.vx = (a.vx + ax) * CFG.FRICTION;
     a.vy = (a.vy + ay) * CFG.FRICTION;
 
-    // Bounce off walls
+    // Speed cap
+    const speed = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
+    if (speed > CFG.MAX_SPEED) {
+      a.vx = a.vx / speed * CFG.MAX_SPEED;
+      a.vy = a.vy / speed * CFG.MAX_SPEED;
+    }
+
     a.x += a.vx;
     a.y += a.vy;
-    if (a.x < 0)            { a.x = 0;            a.vx *= -0.5; }
-    if (a.x > world.width)  { a.x = world.width;  a.vx *= -0.5; }
-    if (a.y < 0)            { a.y = 0;             a.vy *= -0.5; }
-    if (a.y > world.height) { a.y = world.height;  a.vy *= -0.5; }
+    // Hard clamp as fallback
+    a.x = Math.max(0, Math.min(world.width,  a.x));
+    a.y = Math.max(0, Math.min(world.height, a.y));
 
-    // Metabolic cost: sum of |force| values ("muscles")
+    // Metabolic cost: flat base + force-dependent ("muscles")
     const totalForce = a.genes.force.reduce((s, f) => s + Math.abs(f), 0);
-    a.energy -= totalForce * CFG.METABOLISM_BASE;
+    a.energy -= CFG.METABOLISM_FLAT + totalForce * CFG.METABOLISM_BASE;
   }
 }
