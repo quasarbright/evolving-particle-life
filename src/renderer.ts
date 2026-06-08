@@ -2,10 +2,9 @@ import { Particle } from './types.js';
 import { CFG } from './config.js';
 
 const SPECIES_COLORS: [number, number, number][] = [
-  [80,  200, 80 ],  // Producer   — green
-  [160, 100, 50 ],  // Herbivore  — brown
-  [220, 60,  60 ],  // Predator   — red
-  [60,  120, 220],  // Decomposer — blue
+  [80,  200, 80],  // Producer  — green
+  [160, 100, 50],  // Herbivore — brown
+  [220, 60,  60],  // Predator  — red
 ];
 
 const MAX_ENERGY_DISPLAY = 30; // energy value that maps to full opacity
@@ -45,7 +44,8 @@ export function renderWorld(
     const twist     = (p.genes.force[1] / CFG.FORCE_MAX) * 0.45;
     const sharpGene = p.genes.force[2] / CFG.FORCE_MAX;
     const sharpness = 1 + ((sharpGene + 1) / 2) * 5;
-    const bumpAmp   = ((p.genes.force[3] / CFG.FORCE_MAX + 1) / 2) * 0.18;
+    // reproCost mapped to bumpiness (higher cost = more textured)
+    const bumpAmp   = ((p.genes.reproCost - CFG.REPRO_COST_MIN) / (CFG.REPRO_COST_MAX - CFG.REPRO_COST_MIN)) * 0.18;
 
     const N = 60; // fewer segments for perf
     ctx.beginPath();
@@ -77,18 +77,18 @@ export function renderHUD(
   particles: Particle[],
   tick: number,
 ) {
-  const alive  = [0, 0, 0, 0];
-  const dead   = [0, 0, 0, 0];
+  const alive  = [0, 0, 0];
+  const dead   = [0, 0, 0];
   for (const p of particles) {
     if (p.dead) dead[p.species]++;
     else        alive[p.species]++;
   }
 
-  const labels = ['Producer', 'Herbivore', 'Predator', 'Decomposer'];
-  const colors = ['#50c850', '#a06432', '#dc3c3c', '#3c78dc'];
+  const labels = ['Producer', 'Herbivore', 'Predator'];
+  const colors = ['#50c850', '#a06432', '#dc3c3c'];
 
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(8, 8, 210, 90);
+  ctx.fillRect(8, 8, 210, 76);
   ctx.font = '12px monospace';
   ctx.fillStyle = '#999';
   ctx.fillText(`tick ${tick}   ${particles.length} particles`, 14, 24);

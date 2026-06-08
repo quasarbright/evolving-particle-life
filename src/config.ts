@@ -36,7 +36,6 @@ export const CFG = {
     0: Math.round(180 * AREA / REF_AREA),
     1: Math.round(180 * AREA / REF_AREA),
     2: Math.round( 18 * AREA / REF_AREA),
-    3: 0,
   },
   CORPSE_DECAY_TICKS: 100,
 
@@ -57,5 +56,4 @@ export const PREY: Record<number, number[]> = {
   0: [],
   1: [0],
   2: [1],
-  3: [],
 };

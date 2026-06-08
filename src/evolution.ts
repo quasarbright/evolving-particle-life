@@ -1,6 +1,5 @@
 import { World, makeParticle, mutate } from './world.js';
 import { CFG, PREY } from './config.js';
-import { DECOMPOSER } from './types.js';
 
 export function stepEating(world: World) {
   world.rebuildGrid();
@@ -29,8 +28,8 @@ export function stepEating(world: World) {
         break;
       }
 
-      // Starvation corpse of prey species, or any corpse for decomposers
-      if (b.dead && (preySpecies.includes(b.species) || a.species === DECOMPOSER)) {
+      // Starvation corpse of prey species
+      if (b.dead && preySpecies.includes(b.species)) {
         a.energy += b.energy;
         eaten.add(j);
         break;

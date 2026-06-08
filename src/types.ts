@@ -1,12 +1,11 @@
-export const PRODUCER   = 0;
-export const HERBIVORE  = 1;
-export const PREDATOR   = 2;
-export const DECOMPOSER = 3;
+export const PRODUCER  = 0;
+export const HERBIVORE = 1;
+export const PREDATOR  = 2;
 
-export const NUM_SPECIES = 4;
+export const NUM_SPECIES = 3;
 
 export interface Genes {
-  force: [number, number, number, number];
+  force: [number, number, number]; // attraction to Producer, Herbivore, Predator
   reproChance: number;
   reproCost: number;
 }

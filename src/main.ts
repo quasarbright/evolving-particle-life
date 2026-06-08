@@ -2,6 +2,7 @@ import { World, makeParticle, randomGenes } from './world.js';
 import { stepPhysics } from './physics.js';
 import { stepEating, stepReproduction, stepDeath } from './evolution.js';
 import { renderWorld, renderHUD } from './renderer.js';
+import { Stats, renderStatsModal } from './stats.js';
 import { CFG } from './config.js';
 
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -26,6 +27,7 @@ for (const [speciesStr, count] of Object.entries(CFG.INITIAL_COUNTS)) {
 
 let tick    = 0;
 let running = true;
+const stats = new Stats();
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16];
 let speedIdx = 3; // default 1x
@@ -37,6 +39,7 @@ function step(dt: number) {
   stepDeath(world, dt);
   stepReproduction(world, dt);
   tick++;
+  stats.record(tick, world.particles);
 }
 
 function loop() {
@@ -52,6 +55,13 @@ function loop() {
   }
   renderWorld(ctx, world.particles, CFG.WIDTH, CFG.HEIGHT);
   renderHUD(ctx, world.particles, tick);
+
+  if (statsModal.classList.contains('open')) {
+    sizeGraph();
+    statsTitle.textContent = `Stats — tick ${tick}`;
+    renderStatsModal(statsInner, stats.history, stats.computeSpeciesStats(world.particles), tick, DPR);
+  }
+
   requestAnimationFrame(loop);
 }
 
@@ -73,5 +83,32 @@ btnFaster.addEventListener('click', () => { speedIdx = Math.min(speedIdx + 1, SP
 btnSlower.addEventListener('click', () => { speedIdx = Math.max(speedIdx - 1, 0); updateControls(); });
 
 updateControls();
+
+// Stats modal
+const statsModal = document.getElementById('stats-modal')!;
+const statsInner = document.getElementById('stats-inner')!;
+const statsGraph = document.getElementById('stats-graph') as HTMLCanvasElement;
+const statsTitle = document.getElementById('stats-title')!;
+const DPR = window.devicePixelRatio || 1;
+
+function sizeGraph() {
+  const cssW = statsInner.clientWidth - 40;
+  const cssH = 240;
+  statsGraph.width  = cssW * DPR;
+  statsGraph.height = cssH * DPR;
+  statsGraph.style.width  = `${cssW}px`;
+  statsGraph.style.height = `${cssH}px`;
+}
+
+function openStats() {
+  sizeGraph();
+  statsTitle.textContent = `Stats — tick ${tick}`;
+  renderStatsModal(statsInner, stats.history, stats.computeSpeciesStats(world.particles), tick, DPR);
+  statsModal.classList.add('open');
+}
+
+document.getElementById('btn-stats')!.addEventListener('click', openStats);
+document.getElementById('stats-close')!.addEventListener('click', () => statsModal.classList.remove('open'));
+statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('open'); });
 
 loop();

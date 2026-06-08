@@ -1,4 +1,4 @@
-import { Particle, Genes, PRODUCER, NUM_SPECIES } from './types.js';
+import { Particle, Genes, PRODUCER } from './types.js';
 import { CFG } from './config.js';
 
 export class World {
@@ -96,7 +96,6 @@ export function randomGenes(): Genes {
       rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
       rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
       rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
-      rand(CFG.FORCE_MIN, CFG.FORCE_MAX),
     ],
     reproChance: rand(CFG.REPRO_CHANCE_MIN, CFG.REPRO_CHANCE_MAX),
     reproCost:   rand(CFG.REPRO_COST_MIN,   CFG.REPRO_COST_MAX),
@@ -114,7 +113,7 @@ export function mutate(genes: Genes): Genes {
   return {
     force: genes.force.map(f =>
       clamp(f + gauss() * 20, CFG.FORCE_MIN, CFG.FORCE_MAX)
-    ) as [number, number, number, number],
+    ) as [number, number, number],
     reproChance: clamp(genes.reproChance + gauss() * 0.1, CFG.REPRO_CHANCE_MIN, CFG.REPRO_CHANCE_MAX),
     reproCost:   clamp(genes.reproCost   + gauss() * 50,  CFG.REPRO_COST_MIN,   CFG.REPRO_COST_MAX),
   };
