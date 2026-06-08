@@ -56,7 +56,7 @@ export class World {
   }
 
   // Sunlight: energy distributed evenly among producers in each cell
-  distributeSunlight() {
+  distributeSunlight(dt = 1) {
     const cs = CFG.SUNLIGHT_CELL_SIZE;
     const cols = Math.ceil(this.width  / cs);
     const rows = Math.ceil(this.height / cs);
@@ -73,7 +73,7 @@ export class World {
       if (p.species === PRODUCER && !p.dead) {
         const cell = Math.floor(p.x / cs) + Math.floor(p.y / cs) * cols;
         if (cell >= 0 && cell < counts.length && counts[cell] > 0) {
-          p.energy += CFG.SUNLIGHT_PER_CELL / counts[cell];
+          p.energy += (CFG.SUNLIGHT_PER_CELL / counts[cell]) * dt;
         }
       }
     }

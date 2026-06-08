@@ -42,14 +42,14 @@ export function stepEating(world: World) {
   world.particles = ps.filter((_, i) => !eaten.has(i));
 }
 
-export function stepReproduction(world: World) {
+export function stepReproduction(world: World, dt = 1) {
   if (world.particles.length >= CFG.MAX_POPULATION) return;
 
   const toAdd = [];
   for (const p of world.particles) {
     if (p.dead) continue;
     if (p.energy <= p.genes.reproCost) continue;
-    if (Math.random() > p.genes.reproChance) continue;
+    if (Math.random() > p.genes.reproChance * dt) continue;
     if (world.particles.length + toAdd.length >= CFG.MAX_POPULATION) break;
 
     p.energy -= p.genes.reproCost;
@@ -68,10 +68,10 @@ export function stepReproduction(world: World) {
   for (const c of toAdd) world.addParticle(c);
 }
 
-export function stepDeath(world: World) {
+export function stepDeath(world: World, dt = 1) {
   for (const p of world.particles) {
     if (p.dead) {
-      p.deadTicks++;
+      p.deadTicks += dt;
     } else {
       p.age++;
       if (p.energy <= 0) {

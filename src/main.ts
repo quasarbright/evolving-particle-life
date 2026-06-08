@@ -27,17 +27,15 @@ for (const [speciesStr, count] of Object.entries(CFG.INITIAL_COUNTS)) {
 let tick    = 0;
 let running = true;
 
-// Speed: steps per frame for values >= 1; fractional frame skipping for < 1
-const SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16];
-let speedIdx = 2; // default 1x
-let fractionalAcc = 0;
+const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16];
+let speedIdx = 3; // default 1x
 
-function step() {
-  world.distributeSunlight();
-  stepPhysics(world);
+function step(dt: number) {
+  world.distributeSunlight(dt);
+  stepPhysics(world, dt);
   stepEating(world);
-  stepDeath(world);
-  stepReproduction(world);
+  stepDeath(world, dt);
+  stepReproduction(world, dt);
   tick++;
 }
 
@@ -45,11 +43,11 @@ function loop() {
   if (running) {
     const speed = SPEEDS[speedIdx];
     if (speed >= 1) {
-      const steps = Math.round(speed);
-      for (let i = 0; i < steps; i++) step();
+      // Fast-forward: multiple full steps per frame — stable and accurate
+      for (let i = 0; i < Math.round(speed); i++) step(1);
     } else {
-      fractionalAcc += speed;
-      if (fractionalAcc >= 1) { step(); fractionalAcc -= 1; }
+      // Slow-mo: one step per frame with scaled timeScale
+      step(speed);
     }
   }
   renderWorld(ctx, world.particles, CFG.WIDTH, CFG.HEIGHT);
