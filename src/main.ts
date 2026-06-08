@@ -7,6 +7,7 @@ import { CFG } from './config.js';
 
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
 const ctx    = canvas.getContext('2d')!;
+const IS_BACKGROUND = new URLSearchParams(window.location.search).has('background');
 canvas.width  = CFG.WIDTH;
 canvas.height = CFG.HEIGHT;
 
@@ -54,7 +55,7 @@ function loop() {
     }
   }
   renderWorld(ctx, world.particles, CFG.WIDTH, CFG.HEIGHT);
-  renderHUD(ctx, world.particles, tick);
+  if (!IS_BACKGROUND) renderHUD(ctx, world.particles, tick);
 
   if (statsModal.classList.contains('open')) {
     sizeGraph();
@@ -83,6 +84,12 @@ btnFaster.addEventListener('click', () => { speedIdx = Math.min(speedIdx + 1, SP
 btnSlower.addEventListener('click', () => { speedIdx = Math.max(speedIdx - 1, 0); updateControls(); });
 
 updateControls();
+
+if (IS_BACKGROUND) {
+  document.getElementById('controls')!.style.display = 'none';
+  document.getElementById('stats-modal')!.style.display = 'none';
+  document.getElementById('about-modal')!.style.display = 'none';
+}
 
 // Stats modal
 const statsModal = document.getElementById('stats-modal')!;
