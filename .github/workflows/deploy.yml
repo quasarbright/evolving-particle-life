@@ -20,15 +20,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/configure-pages@v4
-      - uses: actions/upload-pages-artifact@v3
+      # Publish only what the page loads, not the whole repo (node_modules, sources).
+      - name: Stage site
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -r dist _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: .
-      - uses: actions/deploy-pages@v4
+          path: _site
+      - uses: actions/deploy-pages@v5
         id: deployment
